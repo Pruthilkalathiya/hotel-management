@@ -1,0 +1,215 @@
+cd frontend
+npm start<div class="home-container">
+  <!-- Hero Banner Slider with Room Images -->
+  <div class="hero-banner" *ngIf="banners.length > 0">
+    <div class="hero-banners-container">
+      <div 
+        *ngFor="let banner of banners; let i = index" 
+        class="hero-banner-item" 
+        [ngClass]="{ active: i === currentBannerIndex }"
+      >
+        <img [src]="banner.imageUrl" [alt]="banner.title" class="hero-banner-image">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div class="hero-text-box">
+            <h1 class="hero-title">{{ banner.title }}</h1>
+            <p class="hero-description">{{ banner.description }}</p>
+            <button class="btn btn-lg btn-light hero-cta" (click)="navigateToBanner(banner)">
+              {{ banner.ctaText }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Banner Controls -->
+    <button class="hero-control prev" (click)="previousBanner()" *ngIf="banners.length > 1" aria-label="Previous banner">
+      <i class="fa fa-chevron-left"></i>
+    </button>
+    <button class="hero-control next" (click)="nextBanner()" *ngIf="banners.length > 1" aria-label="Next banner">
+      <i class="fa fa-chevron-right"></i>
+    </button>
+
+    <!-- Hero Banner Indicators -->
+    <div class="hero-indicators" *ngIf="banners.length > 1">
+      <button 
+        *ngFor="let banner of banners; let i = index" 
+        class="hero-indicator" 
+        [ngClass]="{ active: i === currentBannerIndex }"
+        (click)="setBannerIndex(i)"
+        [attr.aria-label]="'Go to banner ' + (i + 1)"
+      ></button>
+    </div>
+  </div>
+
+  <!-- Search Bar Section -->
+  <div class="search-section">
+    <div class="container">
+      <h2>Find Your Perfect Room</h2>
+      <form #searchForm (ngSubmit)="search()" class="search-form">
+        <div class="search-inputs">
+          <div class="form-group">
+            <label>Check-in Date</label>
+            <input 
+              type="date" 
+              class="form-control" 
+              [(ngModel)]="searchCriteria.checkInDate" 
+              name="checkIn"
+              [min]="today"
+              (change)="setMinCheckOut()"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label>Check-out Date</label>
+            <input 
+              type="date" 
+              class="form-control" 
+              [(ngModel)]="searchCriteria.checkOutDate" 
+              name="checkOut"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label>Guests</label>
+            <select class="form-control" [(ngModel)]="searchCriteria.guests" name="guests">
+              <option value="1">1 Guest</option>
+              <option value="2">2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4+ Guests</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Room Type</label>
+            <select class="form-control" [(ngModel)]="searchCriteria.roomType" name="roomType">
+              <option value="">All Types</option>
+              <option value="single">Single</option>
+              <option value="double">Double</option>
+              <option value="suite">Suite</option>
+              <option value="deluxe">Deluxe</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-search">
+            <i class="fa fa-search"></i> Search Rooms
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Featured Rooms Section -->
+  <div class="featured-rooms-section py-5">
+    <div class="container">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="text-start mb-0">Featured Rooms</h2>
+        <a class="see-all-rooms text-decoration-none" (click)="goToRooms()" role="button" aria-label="See all rooms">See all rooms →</a>
+      </div>
+
+      <div *ngIf="isLoadingRooms" class="text-center">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+
+      <div class="row gx-3" *ngIf="!isLoadingRooms && featuredRooms.length > 0">
+        <div class="col-6 col-md-4 col-lg-3 mb-4" *ngFor="let room of featuredRooms">
+          <div class="featured-simple-card h-100 d-flex flex-column">
+            <button class="image-button" (click)="viewRoomDetails(room._id)" [attr.aria-label]="'View room ' + (room.roomNumber || room._id)">
+              <img [src]="resolveImageUrl(room.images?.[0]) || 'assets/room-placeholder.jpg'" [alt]="room.roomNumber || 'Room'">
+              <div class="image-gradient"></div>
+            </button>
+
+            <div class="card-body mt-2">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="mb-1">Room {{ room.roomNumber || room._id }}</h6>
+                  <small class="text-muted">{{ room.roomType || '' }}</small>
+                </div>
+                <div *ngIf="room.isAvailable" class="badge-availability">Available</div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" (click)="viewRoomDetails(room._id)">View details</button>
+              </div>
+            </div>
+
+            <!-- small accessible label for screen-readers -->
+            <div class="sr-only" aria-hidden="false">Room {{ room.roomNumber || room._id }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-info" *ngIf="!isLoadingRooms && featuredRooms.length === 0">
+        No rooms available at the moment.
+      </div>
+    </div>
+  </div>
+
+  <!-- Why Choose Us Section -->
+  <div class="why-choose-us-section bg-light py-5">
+    <div class="container">
+      <h2 class="text-center mb-5">Why Choose {{ hotelDetails.name }}</h2>
+      <div class="row">
+        <div class="col-md-6 col-lg-4 mb-4" *ngFor="let amenity of amenities">
+          <div class="amenity-card text-center">
+            <div class="amenity-icon">
+              <i class="fa" [ngClass]="'fa-' + amenity.icon"></i>
+            </div>
+            <h5>{{ amenity.name }}</h5>
+            <p>{{ amenity.description }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Testimonials Section -->
+  <div class="testimonials-section py-5">
+    <div class="container">
+      <h2 class="text-center mb-5">Guest Testimonials</h2>
+
+      <div *ngIf="isLoadingTestimonials" class="text-center">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+
+      <div class="row" *ngIf="!isLoadingTestimonials && testimonials.length > 0">
+        <div class="col-md-6 col-lg-3 mb-4" *ngFor="let testimonial of testimonials.slice(0, 4)">
+          <div class="testimonial-card h-100">
+            <div class="testimonial-header">
+              <div class="stars">
+                <i class="fa fa-star" *ngFor="let star of getStarArray(testimonial.rating)"></i>
+              </div>
+              <h6 class="mt-2">{{ testimonial.title }}</h6>
+            </div>
+            <p class="testimonial-comment">{{ testimonial.comment }}</p>
+            <div class="testimonial-author">
+              <img [src]="testimonial.guestPhoto || 'assets/default-avatar.png'" 
+                   [alt]="testimonial.guestName" class="author-avatar">
+              <div>
+                <p class="author-name">{{ testimonial.guestName }}</p>
+                <small class="text-muted">Verified Guest</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-info" *ngIf="!isLoadingTestimonials && testimonials.length === 0">
+        No testimonials available yet. Be the first to share your experience!
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA Section -->
+  <div class="cta-section bg-primary text-white py-5 text-center">
+    <div class="container">
+      <h2>Experience Luxury and Comfort</h2>
+      <p>Book your stay at {{ hotelDetails.name }} today and enjoy world-class amenities</p>
+      <button class="btn btn-light btn-lg" (click)="goToRooms()">
+        Explore All Rooms
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,190 @@
+<div class="payment-management-container">
+  <div class="management-header">
+    <div class="header-content">
+      <h1>Payment Management</h1>
+      <p class="subtitle">Track and manage all transactions and refunds</p>
+    </div>
+    <button class="btn btn-primary btn-lg" (click)="loadPayments()">
+      <i class="fas fa-sync-alt"></i> Refresh
+    </button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <h3>{{ getTotalRevenue() | currency:'INR':'symbol':'1.0-0' }}</h3>
+      <p>Total Revenue</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getPendingAmount() | currency:'INR':'symbol':'1.0-0' }}</h3>
+      <p>Pending</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getFailedPayments() }}</h3>
+      <p>Failed Payments</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getRefundedAmount() | currency:'INR':'symbol':'1.0-0' }}</h3>
+      <p>Refunded</p>
+    </div>
+  </div>
+
+  <div class="filters-section">
+    <div class="search-bar">
+      <input type="text" class="form-control" placeholder="Search by transaction ID or booking number..." [(ngModel)]="searchTerm" (input)="filterPayments()" />
+      <i class="fas fa-search"></i>
+    </div>
+    <div class="filter-controls">
+      <select class="form-select" [(ngModel)]="selectedStatus" (change)="filterPayments()">
+        <option value="">All Status</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
+      </select>
+      <select class="form-select" [(ngModel)]="selectedMethod" (change)="filterPayments()">
+        <option value="">All Methods</option>
+        <option *ngFor="let method of methods" [value]="method">{{ method | titlecase }}</option>
+      </select>
+      <input type="date" class="form-control" [(ngModel)]="dateFrom" (change)="filterPayments()" placeholder="From" />
+      <input type="date" class="form-control" [(ngModel)]="dateTo" (change)="filterPayments()" placeholder="To" />
+      <button class="btn btn-outline-secondary" (click)="resetFilters()">
+        <i class="fas fa-redo"></i> Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="payments-table-section">
+    <table class="table table-hover payments-table" *ngIf="filteredPayments.length > 0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Transaction ID</th>
+          <th>Booking</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let payment of filteredPayments; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td class="transaction-id">{{ payment.razorpayPaymentId || payment.transactionId || 'N/A' }}</td>
+          <td>{{ payment.bookingId?.bookingNumber || 'N/A' }}</td>
+          <td class="amount">{{ payment.amount | currency:'INR':'symbol':'1.0-0' }}</td>
+          <td>
+            <i [ngClass]="getMethodIcon(payment.paymentMethod)"></i>
+            {{ payment.paymentMethod | titlecase }}
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getStatusBadgeClass(payment.status)">
+              {{ payment.status | titlecase }}
+            </span>
+          </td>
+          <td>{{ formatDate(payment.createdAt) }}</td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-info" (click)="viewDetails(payment)" title="View details">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn btn-sm btn-primary" (click)="downloadInvoice(payment)" title="Download invoice">
+              <i class="fas fa-download"></i>
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="openRefundModal(payment)" *ngIf="payment.status === 'completed'" title="Process refund">
+              <i class="fas fa-undo"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="empty-state" *ngIf="filteredPayments.length === 0">
+      <i class="fas fa-file-invoice-dollar"></i>
+      <h3>No Payments Found</h3>
+      <p>{{ searchTerm ? 'Try adjusting your filters' : 'No transactions recorded yet' }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showDetailsModal" *ngIf="showDetailsModal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-file-invoice"></i> Payment Details</h5>
+        <button type="button" class="btn-close" (click)="closeDetailsModal()"></button>
+      </div>
+      <div class="modal-body" *ngIf="selectedPayment">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Transaction ID</label>
+            <p class="form-control-static">{{ selectedPayment.transactionId || 'N/A' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Booking Number</label>
+            <p class="form-control-static">{{ selectedPayment.bookingId?.bookingNumber || 'N/A' }}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Amount</label>
+            <p class="form-control-static amount">{{ selectedPayment.amount | currency:'INR':'symbol':'1.2-2' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Payment Method</label>
+            <p class="form-control-static">{{ selectedPayment.paymentMethod | titlecase }}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Status</label>
+            <p><span class="badge" [ngClass]="getStatusBadgeClass(selectedPayment.status)">{{ selectedPayment.status | titlecase }}</span></p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Payment Date</label>
+            <p class="form-control-static">{{ formatDate(selectedPayment.createdAt) }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDetailsModal()">Close</button>
+        <button type="button" class="btn btn-primary" (click)="downloadInvoice(selectedPayment)">
+          <i class="fas fa-download"></i> Download Invoice
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showRefundModal" *ngIf="showRefundModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-undo"></i> Process Refund</h5>
+        <button type="button" class="btn-close" (click)="closeRefundModal()"></button>
+      </div>
+      <div class="modal-body" *ngIf="selectedPayment">
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle"></i> Are you sure you want to process a refund?
+        </div>
+        <p><strong>Transaction ID:</strong> {{ selectedPayment.transactionId }}</p>
+        <p><strong>Amount:</strong> {{ selectedPayment.amount | currency:'INR':'symbol':'1.2-2' }}</p>
+        <p class="text-muted">The refund will be processed to the original payment method.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRefundModal()">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="processRefund()">
+          <i class="fas fa-undo"></i> Process Refund
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop fade" [class.show]="showDetailsModal || showRefundModal" *ngIf="showDetailsModal || showRefundModal"></div>
+
+<div class="toast-container">
+  <div class="alert alert-success alert-dismissible fade show" *ngIf="successMessage" role="alert">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="errorMessage" role="alert">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+</div>

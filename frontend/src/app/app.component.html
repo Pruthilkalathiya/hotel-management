@@ -1,0 +1,168 @@
+<nav class="navbar navbar-expand-lg creative-navbar sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center" routerLink="/home">
+      <span class="brand-logo">🏨</span>
+      <div class="brand-text">
+        <span class="brand-name">Hotel Management</span>
+        <small class="brand-tag">Comfort • Convenience • Care</small>
+      </div>
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#creativeNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="creativeNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item" *ngIf="!isAdmin">
+          <a class="nav-link" routerLink="/home" routerLinkActive="active">Home</a>
+        </li>
+        <li class="nav-item" *ngIf="!isAdmin">
+          <a class="nav-link" routerLink="/rooms" routerLinkActive="active">Rooms</a>
+        </li>
+        <li class="nav-item" *ngIf="!isAdmin">
+          <a class="nav-link" routerLink="/contact" routerLinkActive="active">Contact Us</a>
+        </li>
+        <li class="nav-item" *ngIf="isAuthenticated && !isAdmin">
+          <a class="nav-link" routerLink="/user/dashboard" routerLinkActive="active">Dashboard</a>
+        </li>
+        <li class="nav-item" *ngIf="isAuthenticated && !isAdmin">
+          <a class="nav-link" routerLink="/bookings" routerLinkActive="active">Bookings</a>
+        </li>
+
+        <li class="nav-item d-none d-lg-block position-relative">
+          <form class="d-flex ms-3 me-2 position-relative" role="search" (submit)="$event.preventDefault()">
+            <input class="form-control search-input" type="search" placeholder="Search rooms, locations..." aria-label="Search"
+              [(ngModel)]="searchQuery" name="navSearch" (input)="onSearchInput()" (focus)="onSearchFocus()" (blur)="onSearchBlur()">
+            <ul *ngIf="showSearch && searchResults?.length" class="nav-search-suggestions list-unstyled shadow-sm">
+              <li *ngFor="let r of searchResults" (mousedown)="selectSuggestion(r)" class="suggestion-item">
+                <div class="d-flex align-items-center p-2">
+                  <div class="me-2 suggestion-thumb">
+                    <img *ngIf="r.images && r.images.length" [src]="r.images[0]" alt="" />
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ r.name || r.title || r.roomNumber }}</div>
+                    <small class="text-muted">{{ r.location || r.city || r.description }}</small>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </form>
+        </li>
+
+        <li class="nav-item ms-2">
+          <a class="btn btn-cta" routerLink="/rooms">Book Now</a>
+        </li>
+
+        <li class="nav-item dropdown ms-3" *ngIf="isAuthenticated">
+          <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+            <span class="profile-avatar">{{ currentUser?.name?.charAt(0) }}</span>
+            <span class="d-none d-md-inline ms-2">{{ currentUser?.name }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+            <li><a class="dropdown-item" routerLink="/user/profile">Profile</a></li>
+            <li *ngIf="isAdmin"><a class="dropdown-item" routerLink="/admin/profile">Admin</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" (click)="logout()" type="button">Logout</button></li>
+          </ul>
+        </li>
+
+        <li class="nav-item" *ngIf="!isAuthenticated">
+          <a class="nav-link" routerLink="/auth/login">Login</a>
+        </li>
+        <li class="nav-item" *ngIf="!isAuthenticated">
+          <a class="nav-link" routerLink="/auth/register">Register</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid mt-4">
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="footer bg-dark text-white mt-5">
+  <div class="container-fluid py-5">
+    <div class="row">
+      <!-- About Section -->
+      <div class="col-md-3 col-sm-6 mb-4">
+        <h5 class="footer-title mb-3">
+          <i class="fas fa-hotel"></i> About Hotel Management
+        </h5>
+        <p class="footer-text">
+          A modern hotel management system built with Angular and Node.js. 
+          Streamline your hotel operations with our comprehensive booking and admin solutions.
+        </p>
+        <div class="social-links mt-3">
+          <a href="#" class="footer-link"><i class="fab fa-facebook"></i></a>
+          <a href="#" class="footer-link"><i class="fab fa-twitter"></i></a>
+          <a href="#" class="footer-link"><i class="fab fa-instagram"></i></a>
+          <a href="#" class="footer-link"><i class="fab fa-linkedin"></i></a>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="col-md-3 col-sm-6 mb-4">
+        <h5 class="footer-title mb-3">
+          <i class="fas fa-link"></i> Quick Links
+        </h5>
+        <ul class="footer-links">
+          <li><a href="/home" class="footer-link">Home</a></li>
+          <li><a href="/rooms" class="footer-link">Browse Rooms</a></li>
+          <li><a href="/bookings" class="footer-link">My Bookings</a></li>
+          <li><a href="/user/profile" class="footer-link">My Profile</a></li>
+          <li><a href="#" class="footer-link">Contact Us</a></li>
+        </ul>
+      </div>
+
+      <!-- Services -->
+      <div class="col-md-3 col-sm-6 mb-4">
+        <h5 class="footer-title mb-3">
+          <i class="fas fa-concierge-bell"></i> Services
+        </h5>
+        <ul class="footer-links">
+          <li><a href="#" class="footer-link">Room Booking</a></li>
+          <li><a href="#" class="footer-link">Payment Management</a></li>
+          <li><a href="#" class="footer-link">Admin Dashboard</a></li>
+          <li><a href="#" class="footer-link">Invoice Management</a></li>
+          <li><a href="#" class="footer-link">Staff Management</a></li>
+        </ul>
+      </div>
+
+      <!-- Technology Stack -->
+      <div class="col-md-3 col-sm-6 mb-4">
+        <h5 class="footer-title mb-3">
+          <i class="fas fa-code"></i> Tech Stack
+        </h5>
+        <div class="tech-stack">
+          <span class="badge bg-info">Angular 16</span>
+          <span class="badge bg-success">Node.js</span>
+          <span class="badge bg-warning text-dark">MongoDB</span>
+          <span class="badge bg-danger">Bootstrap 5</span>
+          <span class="badge bg-secondary">JWT Auth</span>
+          <span class="badge bg-primary">Razorpay</span>
+        </div>
+        <p class="footer-text mt-3 small">
+          Built with modern technologies for scalability and reliability.
+        </p>
+      </div>
+    </div>
+
+    <hr class="footer-divider my-4">
+
+    <!-- Bottom Section -->
+    <div class="row align-items-center">
+      <div class="col-md-6 text-center text-md-start mb-2 mb-md-0">
+        <p class="footer-bottom mb-0">
+          &copy; 2024 <strong>Hotel Management System</strong>. All rights reserved.
+        </p>
+      </div>
+      <div class="col-md-6 text-center text-md-end">
+        <small class="footer-text">
+          Designed with <i class="fas fa-heart text-danger"></i> for seamless hotel operations
+        </small>
+      </div>
+    </div>
+  </div>
+</footer>

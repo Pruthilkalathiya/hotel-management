@@ -1,0 +1,382 @@
+<div class="contact-wrapper">
+  <!-- Hero Section -->
+  <div class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">Get in Touch</h1>
+      <p class="hero-subtitle">We're here to help. Send us a message and we'll respond as soon as possible.</p>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="stat-number">24/7</span>
+          <span class="stat-label">Available</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">&lt;1hr</span>
+          <span class="stat-label">Avg Response</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">98%</span>
+          <span class="stat-label">Satisfaction</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-decoration">
+      <div class="decoration-circle circle-1"></div>
+      <div class="decoration-circle circle-2"></div>
+      <div class="decoration-circle circle-3"></div>
+    </div>
+  </div>
+
+  <div class="contact-container">
+    <!-- Quick Contact Section -->
+    <div class="quick-contact-section">
+      <h2>Quick Contact Departments</h2>
+      <div class="quick-contacts-grid">
+        <div *ngFor="let contact of quickContacts" class="quick-contact-card" (click)="callDepartment(contact.phone)">
+          <div class="quick-contact-icon">{{ contact.icon }}</div>
+          <h3>{{ contact.title }}</h3>
+          <p>{{ contact.phone }}</p>
+          <small>Click to call</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs-navigation">
+      <button 
+        class="tab-btn"
+        [class.active]="$any(activeTab) === 'form'"
+        (click)="setActiveTab('form')"
+      >
+        💬 Send Message
+      </button>
+      <button 
+        class="tab-btn"
+        [class.active]="$any(activeTab) === 'info'"
+        (click)="setActiveTab('info')"
+      >
+        ℹ️ Information
+      </button>
+      <button 
+        class="tab-btn"
+        [class.active]="$any(activeTab) === 'faq'"
+        (click)="setActiveTab('faq')"
+      >
+        ❓ FAQs
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tabs-content">
+      <!-- Send Message Tab -->
+      <div *ngIf="$any(activeTab) === 'form'" class="tab-pane active">
+        <div class="form-container">
+          <div class="form-header">
+            <h2>Send us Your Message</h2>
+            <p>We'll get back to you as soon as possible</p>
+          </div>
+
+          <div class="alerts-section">
+            <div *ngIf="successMessage" class="alert alert-success animated-alert">
+              {{ successMessage }}
+            </div>
+            <div *ngIf="errorMessage" class="alert alert-error animated-alert">
+              {{ errorMessage }}
+            </div>
+          </div>
+
+          <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" class="contact-form">
+            <!-- Row 1: Name and Email -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="name">Full Name <span class="required">*</span></label>
+                <input 
+                  type="text" 
+                  id="name" 
+                  formControlName="name" 
+                  placeholder="John Doe"
+                  [class.is-invalid]="submitted && f['name'].errors"
+                  class="form-control"
+                >
+                <div *ngIf="submitted && f['name'].errors" class="error-message">
+                  📌 <span *ngIf="f['name'].errors['required']">Name is required</span>
+                  <span *ngIf="f['name'].errors['minlength']">Name must be at least 2 characters</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email Address <span class="required">*</span></label>
+                <input 
+                  type="email" 
+                  id="email" 
+                  formControlName="email" 
+                  placeholder="your@email.com"
+                  [class.is-invalid]="submitted && f['email'].errors"
+                  class="form-control"
+                >
+                <div *ngIf="submitted && f['email'].errors" class="error-message">
+                  📌 <span *ngIf="f['email'].errors['required']">Email is required</span>
+                  <span *ngIf="f['email'].errors['email']">Please enter a valid email</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: Phone and Department -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="phone">Phone Number <span class="required">*</span></label>
+                <input 
+                  type="tel" 
+                  id="phone" 
+                  formControlName="phone" 
+                  placeholder="+1 (555) 123-4567"
+                  [class.is-invalid]="submitted && f['phone'].errors"
+                  class="form-control"
+                >
+                <div *ngIf="submitted && f['phone'].errors" class="error-message">
+                  📌 <span *ngIf="f['phone'].errors['required']">Phone is required</span>
+                  <span *ngIf="f['phone'].errors['pattern']">Please enter a valid phone number</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="department">Department <span class="required">*</span></label>
+                <select 
+                  id="department"
+                  formControlName="department"
+                  class="form-control form-select"
+                >
+                  <option *ngFor="let dept of departments" [value]="dept.id">
+                    {{ dept.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Row 3: Subject and Priority -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="subject">Subject <span class="required">*</span></label>
+                <input 
+                  type="text" 
+                  id="subject" 
+                  formControlName="subject" 
+                  placeholder="What is this regarding?"
+                  [class.is-invalid]="submitted && f['subject'].errors"
+                  class="form-control"
+                >
+                <div *ngIf="submitted && f['subject'].errors" class="error-message">
+                  📌 <span *ngIf="f['subject'].errors['required']">Subject is required</span>
+                  <span *ngIf="f['subject'].errors['minlength']">Subject must be at least 5 characters</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="priority">Priority Level <span class="required">*</span></label>
+                <div class="priority-selector">
+                  <select 
+                    id="priority"
+                    formControlName="priority"
+                    class="form-control form-select"
+                  >
+                    <option *ngFor="let p of priority" [value]="p.id">
+                      {{ p.name }} - {{ p.label }}
+                    </option>
+                  </select>
+                  <small class="priority-hint">{{ getPriorityLabel(contactForm.get('priority')?.value) }}</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message -->
+            <div class="form-group form-group.full-width">
+              <label for="message">Message <span class="required">*</span></label>
+              <textarea 
+                id="message" 
+                formControlName="message" 
+                placeholder="Please provide details about your inquiry..."
+                rows="6"
+                [class.is-invalid]="submitted && f['message'].errors"
+                class="form-control"
+              ></textarea>
+              <div class="char-count">{{ (contactForm.get('message')?.value || '').length }}/1000</div>
+              <div *ngIf="submitted && f['message'].errors" class="error-message">
+                📌 <span *ngIf="f['message'].errors['required']">Message is required</span>
+                <span *ngIf="f['message'].errors['minlength']">Message must be at least 10 characters</span>
+              </div>
+            </div>
+
+            <!-- Subscribe Checkbox -->
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label">
+                <input 
+                  type="checkbox" 
+                  formControlName="subscribe"
+                  class="form-check-input"
+                >
+                <span>Subscribe to our newsletter for updates and offers</span>
+              </label>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="form-actions">
+              <button 
+                type="submit" 
+                [disabled]="submitting"
+                class="btn btn-primary btn-submit"
+              >
+                <span *ngIf="!submitting">✉️ Send Message</span>
+                <span *ngIf="submitting">Sending...</span>
+              </button>
+              <button 
+                type="button" 
+                (click)="resetForm()"
+                class="btn btn-secondary"
+              >
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Information Tab -->
+      <div *ngIf="$any(activeTab) === 'info'" class="tab-pane active">
+        <div class="info-content">
+          <div class="info-header">
+            <h2>Contact Information</h2>
+            <p>Multiple ways to reach us - choose what works best for you</p>
+          </div>
+
+          <div class="info-grid">
+            <!-- Left Column: Contact Details -->
+            <div class="info-card large">
+              <span class="card-icon">📍</span>
+              <h3>Address</h3>
+              <div class="card-content">{{ contactInfo.address }}</div>
+              <div class="card-hint">Visit us during business hours</div>
+            </div>
+
+            <div class="info-card large">
+              <span class="card-icon">📞</span>
+              <h3>Phone</h3>
+              <div class="card-content">
+                <div class="email-list">
+                  <a href="tel:+15551234567">{{ contactInfo.phone }}</a>
+                </div>
+              </div>
+              <div class="card-hint">Available 24/7</div>
+            </div>
+
+            <div class="info-card large">
+              <span class="card-icon">✉️</span>
+              <h3>Email Addresses</h3>
+              <div class="card-content">
+                <div class="email-list">
+                  <p>
+                    <a href="mailto:info@hotelmanagement.com">{{ contactInfo.email }}</a>
+                  </p>
+                  <p>
+                    <a href="mailto:support@hotelmanagement.com">{{ contactInfo.supportEmail }}</a>
+                  </p>
+                  <p>
+                    <a href="mailto:events@hotelmanagement.com">{{ contactInfo.eventsEmail }}</a>
+                  </p>
+                </div>
+              </div>
+              <div class="card-hint">We'll respond within 2 hours</div>
+            </div>
+
+            <!-- <div class="info-card large">
+              <span class="card-icon">🕐</span>
+              <h3>Business Hours</h3>
+              <div class="hours-list">
+                <p><span class="hour-day">Mon - Fri:</span> <span class="hour-time">{{ contactInfo.hours.weekday }}</span></p>
+                <p><span class="hour-day">Saturday:</span> <span class="hour-time">{{ contactInfo.hours.saturday }}</span></p>
+                <p><span class="hour-day">Sunday:</span> <span class="hour-time">Closed</span></p>
+              </div>
+              <div class="card-hint">Closed on public holidays</div>
+            </div>
+          </div> -->
+
+          <div class="info-extras">
+            <!-- Social Media Links -->
+            <div class="social-section">
+              <h3>Follow Us</h3>
+              <div class="social-links">
+                <a 
+                  *ngFor="let social of socialLinks"
+                  [href]="social.url"
+                  target="_blank"
+                  class="social-link"
+                  [title]="social.name"
+                >
+                  <span class="social-icon">{{ social.icon }}</span>
+                  <span class="social-name">{{ social.name }}</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Map -->
+            <div class="map-section-info">
+              <h3>Location</h3>
+              <div class="map-container">
+                <iframe src="https://www.google.com/maps/embed?pb=!1m26!1m12!1m3!1d1918625.3446274116!2d72.93540374999999!3d20.079109699999997!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m11!3e0!4m3!3m2!1d21.2199016!2d72.897943!4m5!1s0x3be7d1d096f97671%3A0xdf9df7e0336baf8a!2sGrand%20Hotel%2C%2017%2C%20Shri%20S.R.%20Marg%2C%20Ballard%20Estate%2C%20Fort%2C%20Mumbai%2C%20Maharashtra%20400001!3m2!1d18.936215999999998!2d72.84082699999999!5e0!3m2!1sen!2sin!4v1771229041999!5m2!1sen!2sin" class="map-iframe" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Hotel Location Map"></iframe>
+                <div class="map-attribution">
+                  <p>📍 Grand Hotel, Mumbai - Ballard Estate</p>
+                  <a href="https://maps.app.goo.gl/UGkxDhSgNGHR28vs9" target="_blank" class="map-link">
+                    🔗 Open in Google Maps
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ Tab -->
+      <div *ngIf="$any(activeTab) === 'faq'" class="tab-pane active">
+        <div class="faq-content">
+          <div class="faq-header">
+            <h2>Frequently Asked Questions</h2>
+            <p>Find answers to common questions about our services</p>
+          </div>
+
+          <div class="faq-grid">
+            <div 
+              *ngFor="let faq of faqs; let i = index"
+              class="faq-item"
+              [class.expanded]="expandedFaq === i"
+            >
+              <button 
+                class="faq-question"
+                (click)="toggleFaq(i)"
+                type="button"
+              >
+                <span class="faq-number">{{ i + 1 }}</span>
+                <span class="faq-text">{{ faq.question }}</span>
+                <span class="faq-icon">{{ expandedFaq === i ? '−' : '+' }}</span>
+              </button>
+              <div *ngIf="expandedFaq === i" class="faq-answer">
+                <p>{{ faq.answer }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-footer">
+            <div class="faq-footer-content">
+              <h3>Still have questions?</h3>
+              <p>Don't see your question here? Contact us directly and we'll be happy to help!</p>
+              <button 
+                class="btn btn-primary"
+                (click)="setActiveTab('form')"
+              >
+                ✉️ Send us a Message
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

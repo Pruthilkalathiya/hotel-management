@@ -1,0 +1,65 @@
+<div class="container mt-4">
+  <h2 class="mb-4">My Bookings</h2>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+  <div *ngIf="loading" class="text-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && bookings.length === 0" class="alert alert-info">
+    No bookings yet. <a href="/rooms">Browse rooms</a> to make your first booking.
+  </div>
+
+  <div class="row" *ngIf="!loading && bookings.length > 0">
+    <div class="col-md-8 offset-md-2">
+      <div class="bm-card mb-3" *ngFor="let booking of bookings">
+        <div class="bm-card-header d-flex align-items-center justify-content-between">
+          <div class="bm-card-title">Booking #{{ booking.bookingNumber }}</div>
+          <div>
+            <span class="bm-status" [ngClass]="{
+              'bm-status--confirmed': booking.bookingStatus === 'confirmed' || booking.bookingStatus === 'CONFIRMED',
+              'bm-status--pending': booking.bookingStatus === 'pending' || booking.bookingStatus === 'PENDING',
+              'bm-status--cancelled': booking.bookingStatus === 'cancelled' || booking.bookingStatus === 'CANCELLED'
+            }">{{ booking.bookingStatus | uppercase }}</span>
+          </div>
+        </div>
+
+        <div class="bm-card-body">
+          <div class="bm-grid">
+            <div>
+              <p class="mb-1"><strong>Check-in:</strong> {{ booking.checkInDate | date:'MMM d, yyyy' }}</p>
+              <p class="mb-1"><strong>Check-out:</strong> {{ booking.checkOutDate | date:'MMM d, yyyy' }}</p>
+              <p class="mb-0"><strong>Nights:</strong> {{ booking.numberOfNights }}</p>
+            </div>
+            <div>
+              <p class="mb-1"><strong>Room:</strong> #{{ booking.roomId?.roomNumber }}</p>
+              <p class="mb-1"><strong>Room Type:</strong> {{ booking.roomId?.roomType }}</p>
+              <p class="mb-0"><strong>Guests:</strong> {{ booking.numberOfGuests }}</p>
+            </div>
+          </div>
+
+          <div class="bm-separator" aria-hidden></div>
+
+          <div class="bm-footer d-flex align-items-center justify-content-between">
+            <div>
+              <p class="mb-1"><strong>Total Amount:</strong> ₹{{ booking.totalAmount }}</p>
+              <p class="mb-0"><strong>Payment Status:</strong>
+                <span class="bm-payment" [ngClass]="{
+                  'paid': booking.paymentStatus === 'completed' || booking.paymentStatus === 'completed',
+                  'pending': booking.paymentStatus === 'pending',
+                  'failed': booking.paymentStatus === 'failed'
+                }">{{ booking.paymentStatus === 'completed' ? 'Paid' : (booking.paymentStatus | titlecase) }}</span>
+              </p>
+            </div>
+            <div class="text-end">
+              <a [routerLink]="['/bookings', booking._id]" class="btn btn-sm bm-btn-primary">View Details</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,248 @@
+<!-- Hero Section -->
+<div class="hero-section">
+  <div class="hero-content">
+    <h1>Our Exclusive Room Collection</h1>
+    <p>Choose from a range of luxurious rooms designed for your comfort and relaxation</p>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Advanced Filter Section -->
+  <div class="filter-section mt-5 mb-5">
+    <div class="filter-header">
+      <h3 class="mb-0">
+        <i class="fa fa-sliders me-2"></i>Find Your Perfect Room
+      </h3>
+    </div>
+
+    <div class="row g-3 mt-2">
+      <div class="col-md-3">
+        <div class="filter-group">
+          <label for="roomType" class="filter-label">Room Type</label>
+          <div class="icon-select">
+            <i class="fa fa-door-open"></i>
+            <select
+              id="roomType"
+              class="form-select"
+              [(ngModel)]="roomType"
+              (change)="onFilterChange()"
+            >
+              <option value="">All Types</option>
+              <option *ngFor="let type of roomTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="filter-group">
+          <label for="minPrice" class="filter-label">Min Price (₹)</label>
+          <div class="icon-select">
+            <i class="fa fa-rupee"></i>
+            <input
+              type="number"
+              id="minPrice"
+              class="form-control"
+              [(ngModel)]="minPrice"
+              (change)="onFilterChange()"
+              placeholder="0"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="filter-group">
+          <label for="maxPrice" class="filter-label">Max Price (₹)</label>
+          <div class="icon-select">
+            <i class="fa fa-rupee"></i>
+            <input
+              type="number"
+              id="maxPrice"
+              class="form-control"
+              [(ngModel)]="maxPrice"
+              (change)="onFilterChange()"
+              placeholder="10000"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="filter-group">
+          <label for="isAvailable" class="filter-label">Availability</label>
+          <div class="icon-select">
+            <i class="fa fa-calendar-check-o"></i>
+            <select
+              id="isAvailable"
+              class="form-select"
+              [(ngModel)]="isAvailable"
+              (change)="onFilterChange()"
+            >
+              <option value="">All</option>
+              <option value="true">Available</option>
+              <option value="false">Not Available</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-3">
+      <div class="col-12">
+        <button class="btn btn-outline-secondary" (click)="resetFilters()">
+          <i class="fa fa-redo me-2"></i>Reset All Filters
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fa fa-exclamation-circle me-2"></i>
+    <strong>Error:</strong> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container text-center py-5">
+    <div class="spinner-custom">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+    <p class="text-muted mt-3">Loading available rooms...</p>
+  </div>
+
+  <!-- No Rooms Found -->
+  <div *ngIf="!loading && rooms.length === 0" class="empty-state text-center py-5">
+    <div class="empty-icon">
+      <i class="fa fa-inbox fa-4x text-muted mb-3"></i>
+    </div>
+    <h4>No Rooms Found</h4>
+    <p class="text-muted mb-3">Try adjusting your filters to find available rooms</p>
+    <button class="btn btn-primary" (click)="resetFilters()">
+      <i class="fa fa-redo me-2"></i>Reset Filters
+    </button>
+  </div>
+
+  <!-- Rooms Grid -->
+  <div class="rooms-section" *ngIf="!loading && rooms.length > 0">
+    <div class="section-header mb-4">
+      <h3>Available Rooms ({{ rooms.length }})</h3>
+      <p class="text-muted">Select from our curated collection of comfortable rooms</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4" *ngFor="let room of rooms">
+        <div class="room-card h-100">
+          <!-- Image Container -->
+          <div class="room-image-wrapper">
+            <img 
+              *ngIf="room.images && room.images.length > 0" 
+              [src]="resolveImageUrl(room.images[0])" 
+              [alt]="room.roomNumber" 
+              class="room-image"
+            />
+            
+            <!-- Status Badge -->
+            <div class="status-badge" [class.available]="room.isAvailable" [class.not-available]="!room.isAvailable">
+              <span *ngIf="room.isAvailable" class="badge-content">
+                <i class="fa fa-check-circle me-1"></i>Available
+              </span>
+              <span *ngIf="!room.isAvailable" class="badge-content">
+                <i class="fa fa-times-circle me-1"></i>Booked
+              </span>
+            </div>
+
+            <!-- Quick Info Overlay -->
+            <div class="image-overlay">
+              <div class="overlay-left">
+                <div class="room-number">Room #{{ room.roomNumber }}</div>
+              </div>
+              <div class="overlay-right">
+                <div class="price-badge">
+                  <span class="price-value">₹{{ room.pricePerNight }}</span>
+                  <span class="price-unit">/night</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Body -->
+          <div class="card-body d-flex flex-column">
+            <!-- Room Type & Meta -->
+            <div class="room-header mb-3">
+              <h5 class="room-type">{{ room.roomType | titlecase }}</h5>
+              <div class="room-meta">
+                <span class="meta-item"><i class="fa fa-users me-1"></i>{{ room.maxGuests }} Guests</span>
+                <span class="meta-item"><i class="fa fa-layer-group me-1"></i>Floor {{ room.floor }}</span>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <p class="room-description text-muted flex-grow-1">
+              {{ room.description ? (room.description | slice:0:100) + '…' : 'Comfortable room with modern amenities' }}
+            </p>
+
+            <!-- Amenities -->
+            <div class="amenities-preview mb-3">
+              <div class="amenities-title small text-muted mb-2">Amenities:</div>
+              <div class="amenities-list">
+                <ng-container *ngFor="let a of (room.amenities | slice:0:4)">
+                  <span class="amenity-badge" [attr.title]="a">
+                    <i class="fa" [ngClass]="getAmenityIcon(a)"></i>
+                    <span class="amenity-name">{{ a }}</span>
+                  </span>
+                </ng-container>
+                <span *ngIf="(room.amenities?.length) > 4" class="more-amenities">
+                  +{{ (room.amenities?.length) - 4 }} more
+                </span>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <a [routerLink]="['/rooms', room._id]" class="btn btn-primary btn-sm mt-auto w-100">
+              <i class="fa fa-arrow-right me-2"></i>View Full Details
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Section -->
+  <div class="info-section mt-5 mb-5">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="info-card">
+          <div class="info-icon">
+            <i class="fa fa-shield"></i>
+          </div>
+          <h6>100% Secure</h6>
+          <p class="small text-muted">Your booking is protected with our security guarantee</p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="info-card">
+          <div class="info-icon">
+            <i class="fa fa-clock-o"></i>
+          </div>
+          <h6>Instant Confirmation</h6>
+          <p class="small text-muted">Get your booking confirmation immediately</p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="info-card">
+          <div class="info-icon">
+            <i class="fa fa-headphones"></i>
+          </div>
+          <h6>24/7 Support</h6>
+          <p class="small text-muted">Our team is always available to help you</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

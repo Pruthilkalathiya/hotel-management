@@ -1,0 +1,137 @@
+<div class="container mt-4">
+  <button class="btn btn-outline-secondary mb-3" (click)="navigateToBookings()">← Back</button>
+
+  <div *ngIf="loading" class="text-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && booking" class="row">
+    <!-- Inline messages -->
+    <div class="col-12">
+      <div *ngIf="successMessage" class="alert alert-success" role="alert">{{ successMessage }}</div>
+      <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+    </div>
+    <div class="col-lg-8 mb-4">
+      <div class="bm-detail-card">
+        <div class="bm-detail-header d-flex justify-content-between align-items-center">
+          <div>
+            <div class="bm-detail-number">Booking #{{ booking.bookingNumber }}</div>
+          </div>
+          <div>
+            <span class="bm-status bm-status--detail" [ngClass]="{
+              'bm-status--confirmed': booking.bookingStatus === 'confirmed' || booking.bookingStatus === 'CONFIRMED',
+              'bm-status--pending': booking.bookingStatus === 'pending' || booking.bookingStatus === 'PENDING',
+              'bm-status--cancelled': booking.bookingStatus === 'cancelled' || booking.bookingStatus === 'CANCELLED'
+            }">{{ booking.bookingStatus | uppercase }}</span>
+          </div>
+        </div>
+
+        <div class="bm-detail-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h5 class="section-title">Booking Details</h5>
+              <p><strong>Check-in:</strong> {{ booking.checkInDate | date: 'MMM d, y' }}</p>
+              <p><strong>Check-out:</strong> {{ booking.checkOutDate | date: 'MMM d, y' }}</p>
+              <p><strong>Number of Nights:</strong> {{ booking.numberOfNights }}</p>
+            </div>
+            <div class="col-md-6">
+              <h5 class="section-title">Guest Details</h5>
+              <p><strong>Name:</strong> {{ booking.guestDetails.firstName }} {{ booking.guestDetails.lastName }}</p>
+              <p><strong>Email:</strong> {{ booking.guestDetails.email }}</p>
+              <p><strong>Phone:</strong> {{ booking.guestDetails.phone }}</p>
+              <p><strong>Guests:</strong> {{ booking.numberOfGuests }}</p>
+            </div>
+          </div>
+
+          <div class="bm-separator my-3"></div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <h5 class="section-title">Room Information</h5>
+              <p><strong>Room Number:</strong> #{{ booking.roomId?.roomNumber }}</p>
+              <p><strong>Room Type:</strong> {{ booking.roomId?.roomType }}</p>
+              <p><strong>Floor:</strong> {{ booking.roomId?.floor }}</p>
+            </div>
+            <div class="col-md-6">
+              <h5 class="section-title">Payment Information</h5>
+              <p><strong>Room Rate:</strong> ₹{{ booking.roomPrice }}/night</p>
+              <p><strong>Total Amount:</strong> <span class="h5">₹{{ booking.totalAmount }}</span></p>
+              <p><strong>Payment Status:</strong>
+                <span class="bm-payment" [ngClass]="{
+                  'paid': booking.paymentStatus === 'completed',
+                  'pending': booking.paymentStatus === 'pending',
+                  'failed': booking.paymentStatus === 'failed'
+                }">{{ booking.paymentStatus === 'completed' ? 'Paid' : (booking.paymentStatus | titlecase) }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div *ngIf="booking.specialRequests" class="mt-3">
+            <h5 class="section-title">Special Requests</h5>
+            <p>{{ booking.specialRequests }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="bm-actions-card sticky-top">
+        <div class="bm-actions-body">
+          <button
+            class="btn bm-btn-success w-100 mb-2"
+            (click)="initiatePayment()"
+            *ngIf="booking.paymentStatus === 'pending' && booking.bookingStatus === 'pending'"
+          >
+            Pay Now
+          </button>
+
+          <button
+            class="btn bm-btn-danger w-100 mb-2"
+            (click)="showCancelModal = true"
+            [disabled]="isCancelling"
+            *ngIf="booking.bookingStatus !== 'checked-in' && booking.bookingStatus !== 'checked-out' && booking.bookingStatus !== 'cancelled'"
+          >
+            <span *ngIf="!isCancelling">Cancel Booking</span>
+            <span *ngIf="isCancelling"><i class="fas fa-spinner fa-spin me-2"></i>Cancelling...</span>
+          </button>
+
+          <button class="btn btn-outline-primary w-100" disabled *ngIf="booking.bookingStatus === 'cancelled'">
+            This booking is cancelled
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Modal -->
+  <div class="modal" [ngClass]="{'show d-block': showCancelModal}">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Cancel Booking</h5>
+          <button type="button" class="btn-close" (click)="showCancelModal = false"></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="cancelReason" class="form-label">Cancellation Reason</label>
+            <textarea
+              id="cancelReason"
+              class="form-control"
+              rows="3"
+              [(ngModel)]="cancelReason"
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="showCancelModal = false" [disabled]="isCancelling">Close</button>
+          <button type="button" class="btn btn-danger" (click)="cancelBooking()" [disabled]="isCancelling">
+            <span *ngIf="!isCancelling">Cancel Booking</span>
+            <span *ngIf="isCancelling"><i class="fas fa-spinner fa-spin me-2"></i>Processing</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

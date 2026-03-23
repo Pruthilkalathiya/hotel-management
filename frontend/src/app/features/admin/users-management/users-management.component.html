@@ -1,0 +1,200 @@
+<div class="users-management-container">
+  <div class="management-header">
+    <div class="header-content">
+      <h1>User Management</h1>
+      <p class="subtitle">Manage user accounts, roles, and permissions</p>
+    </div>
+    <button class="btn btn-primary btn-lg" (click)="loadUsers()">
+      <i class="fas fa-sync-alt"></i> Refresh
+    </button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <h3>{{ getTotalUsers() }}</h3>
+      <p>Total Users</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getActiveUsers() }}</h3>
+      <p>Active</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getBlockedUsers() }}</h3>
+      <p>Blocked</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getAdminCount() }}</h3>
+      <p>Admins</p>
+    </div>
+  </div>
+
+  <div class="filters-section">
+    <div class="search-bar">
+      <input type="text" class="form-control" placeholder="Search by name, email, or phone..." [(ngModel)]="searchTerm" (input)="filterUsers()" />
+      <i class="fas fa-search"></i>
+    </div>
+    <div class="filter-controls">
+      <select class="form-select" [(ngModel)]="selectedRole" (change)="filterUsers()">
+        <option value="">All Roles</option>
+        <option value="user">User</option>
+        <option value="staff">Staff</option>
+        <option value="admin">Admin</option>
+      </select>
+      <select class="form-select" [(ngModel)]="selectedStatus" (change)="filterUsers()">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="blocked">Blocked</option>
+      </select>
+      <button class="btn btn-outline-secondary" (click)="resetFilters()">
+        <i class="fas fa-redo"></i> Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="users-table-section">
+    <table class="table table-hover users-table" *ngIf="filteredUsers.length > 0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>User</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of filteredUsers; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td>
+            <div class="user-info">
+              <div class="user-avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+              <span class="user-name">{{ user.name }}</span>
+            </div>
+          </td>
+          <td>{{ user.email }}</td>
+          <td>{{ user.phone || 'N/A' }}</td>
+          <td>
+            <span class="badge" [ngClass]="getRoleBadgeClass(user.role)">
+              {{ user.role | titlecase }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getStatusBadgeClass(user.isActive)">
+              {{ user.isActive ? 'Active' : 'Blocked' }}
+            </span>
+          </td>
+          <td>{{ formatDate(user.createdAt) }}</td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-info" (click)="viewDetails(user)" title="View details">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn btn-sm btn-warning" (click)="openRoleModal(user)" title="Change role">
+              <i class="fas fa-user-tag"></i>
+            </button>
+            <button class="btn btn-sm" [ngClass]="user.isActive ? 'btn-danger' : 'btn-success'" (click)="toggleUserStatus(user)" [title]="user.isActive ? 'Block user' : 'Unblock user'">
+              <i [ngClass]="user.isActive ? 'fas fa-ban' : 'fas fa-check'"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="empty-state" *ngIf="filteredUsers.length === 0">
+      <i class="fas fa-users"></i>
+      <h3>No Users Found</h3>
+      <p>{{ searchTerm ? 'Try adjusting your filters' : 'No users registered yet' }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showDetailsModal" *ngIf="showDetailsModal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-user"></i> User Details</h5>
+        <button type="button" class="btn-close" (click)="closeDetailsModal()"></button>
+      </div>
+      <div class="modal-body" *ngIf="selectedUser">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Name</label>
+            <p class="form-control-static">{{ selectedUser.name }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Email</label>
+            <p class="form-control-static">{{ selectedUser.email }}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Phone</label>
+            <p class="form-control-static">{{ selectedUser.phone || 'Not provided' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Role</label>
+            <p><span class="badge" [ngClass]="getRoleBadgeClass(selectedUser.role)">{{ selectedUser.role | titlecase }}</span></p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Status</label>
+            <p><span class="badge" [ngClass]="getStatusBadgeClass(selectedUser.isActive)">{{ selectedUser.isActive ? 'Active' : 'Blocked' }}</span></p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Joined Date</label>
+            <p class="form-control-static">{{ formatDate(selectedUser.createdAt) }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDetailsModal()">Close</button>
+        <button type="button" class="btn btn-primary" (click)="openRoleModal(selectedUser)"><i class="fas fa-user-tag"></i> Change Role</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showRoleModal" *ngIf="showRoleModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-user-tag"></i> Change User Role</h5>
+        <button type="button" class="btn-close" (click)="closeRoleModal()"></button>
+      </div>
+      <form [formGroup]="roleForm" (ngSubmit)="updateRole()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Select Role *</label>
+            <select class="form-select" formControlName="role" [class.is-invalid]="roleForm.get('role')?.invalid && roleForm.get('role')?.touched">
+              <option value="">Choose role</option>
+              <option *ngFor="let role of roles" [value]="role">{{ role | titlecase }}</option>
+            </select>
+            <div class="invalid-feedback" *ngIf="roleForm.get('role')?.invalid">Role is required</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeRoleModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="roleForm.invalid || isSaving">
+            <span *ngIf="!isSaving"><i class="fas fa-save"></i> Update Role</span>
+            <span *ngIf="isSaving"><i class="fas fa-spinner fa-spin"></i> Updating...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop fade" [class.show]="showDetailsModal || showRoleModal" *ngIf="showDetailsModal || showRoleModal"></div>
+
+<div class="toast-container">
+  <div class="alert alert-success alert-dismissible fade show" *ngIf="successMessage" role="alert">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="errorMessage" role="alert">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+</div>

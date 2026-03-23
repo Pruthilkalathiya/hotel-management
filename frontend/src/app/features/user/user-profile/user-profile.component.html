@@ -1,0 +1,610 @@
+<div class="user-profile-wrapper" [ngClass]="{ 'profile-removed': isDeleted }">
+  <!-- Profile Header -->
+  <div class="profile-header">
+    <div class="header-content">
+      <div class="header-intro">
+        <h1 class="header-title">My Account</h1>
+        <p class="header-subtitle">Manage your profile, security, and preferences</p>
+      </div>
+      <div class="header-actions" *ngIf="!editMode">
+        <button class="btn btn-primary-gradient" (click)="enableEdit()" title="Edit your profile information">
+          <i class="fas fa-edit"></i> Edit Profile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="profile-container">
+    <!-- Alerts -->
+    <div class="alerts-container" *ngIf="successMessage || errorMessage">
+      <div *ngIf="successMessage" class="alert alert-success-custom">
+        <div class="alert-content">
+          <i class="fas fa-check-circle"></i>
+          <span>{{ successMessage }}</span>
+        </div>
+        <button class="alert-close" (click)="clearSuccess()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div *ngIf="errorMessage" class="alert alert-danger-custom">
+        <div class="alert-content">
+          <i class="fas fa-exclamation-circle"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+        <button class="alert-close" (click)="clearError()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Sidebar -->
+      <div class="col-lg-3">
+        <div class="profile-card sticky-top" style="top: 20px;">
+          <!-- Profile Picture -->
+          <div class="profile-pic-section">
+            <div class="profile-picture">
+              <img 
+                [src]="profilePicturePreview || 'assets/default-avatar.png'" 
+                alt="{{ currentUser?.name }}" 
+                class="avatar"
+              >
+              <div class="online-indicator" title="Active now"></div>
+            </div>
+          </div>
+
+          <!-- User Info -->
+          <div class="user-info-card">
+            <h5 class="user-name">{{ currentUser?.name }}</h5>
+            <p class="user-email">{{ currentUser?.email }}</p>
+            <p class="user-phone" *ngIf="currentUser?.phone">
+              <i class="fas fa-phone-alt"></i> {{ currentUser?.phone }}
+            </p>
+
+            <!-- Status Badges -->
+            <div class="status-badges">
+              <span class="badge-item active" title="Account is active">
+                <i class="fas fa-check-circle"></i> Active
+              </span>
+              <span 
+                class="badge-item" 
+                [ngClass]="currentUser?.isEmailVerified ? 'verified' : 'unverified'"
+                [title]="currentUser?.isEmailVerified ? 'Email verified' : 'Email not verified'"
+              >
+                <i [class]="currentUser?.isEmailVerified ? 'fas fa-envelope-circle-check' : 'fas fa-envelope'"></i>
+                {{ currentUser?.isEmailVerified ? 'Verified' : 'Unverified' }}
+              </span>
+            </div>
+
+            <!-- Member Info -->
+            <div class="member-info">
+              <small class="text-muted d-block">
+                <i class="fas fa-calendar-alt"></i>
+                Member since {{ (currentUser?.createdAt | date: 'MMM yyyy') || 'Recently' }}
+              </small>
+            </div>
+
+            <!-- Sidebar Actions -->
+            <div class="sidebar-actions">
+              <button class="btn btn-logout" (click)="logout()" title="Sign out from your account">
+                <i class="fas fa-sign-out-alt"></i> Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Main Content -->
+      <div class="col-lg-9">
+        <!-- Tabs Navigation -->
+        <div class="tabs-wrapper">
+          <div class="tabs-nav">
+            <button 
+              class="tab-link"
+              [ngClass]="{ active: activeTab === 'profile' }"
+              (click)="setActiveTab('profile')"
+              type="button"
+            >
+              <i class="fas fa-user"></i>
+              <span>Personal Info</span>
+            </button>
+            <button 
+              class="tab-link"
+              [ngClass]="{ active: activeTab === 'password' }"
+              (click)="setActiveTab('password')"
+              type="button"
+            >
+              <i class="fas fa-lock"></i>
+              <span>Security</span>
+            </button>
+            <button 
+              class="tab-link"
+              [ngClass]="{ active: activeTab === 'preferences' }"
+              (click)="setActiveTab('preferences')"
+              type="button"
+            >
+              <i class="fas fa-sliders-h"></i>
+              <span>Preferences</span>
+            </button>
+          </div>
+          <div class="tab-indicator"></div>
+        </div>
+
+        <!-- Personal Information Tab -->
+        <div class="tab-content" *ngIf="activeTab === 'profile'">
+          <div class="content-card">
+            <div class="card-header">
+              <h5 class="card-title">Personal Information</h5>
+              <p class="card-subtitle">Update your contact and address details</p>
+            </div>
+
+            <form [formGroup]="profileForm" (ngSubmit)="updateProfile()" class="content-body">
+              <!-- Name & Email Row -->
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Full Name *</label>
+                  <input 
+                    type="text" 
+                    class="form-control"
+                    formControlName="name"
+                    [disabled]="!editMode"
+                    placeholder="Your full name"
+                  >
+                  <small class="form-text" *ngIf="isFieldInvalid(profileForm, 'name')">
+                    {{ getFieldError('profileForm', 'name') }}
+                  </small>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email Address</label>
+                  <input 
+                    type="email" 
+                    class="form-control"
+                    formControlName="email"
+                    [disabled]="true"
+                    placeholder="Your email"
+                  >
+                  <small class="form-text text-warning" title="Email cannot be changed directly">
+                    <i class="fas fa-lock"></i> Email cannot be changed
+                  </small>
+                </div>
+              </div>
+
+              <!-- Phone Row -->
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Phone Number *</label>
+                  <input 
+                    type="tel" 
+                    class="form-control"
+                    formControlName="phone"
+                    [disabled]="!editMode"
+                    placeholder="+1 (555) 000-0000"
+                  >
+                  <small class="form-text" *ngIf="isFieldInvalid(profileForm, 'phone')">
+                    {{ getFieldError('profileForm', 'phone') }}
+                  </small>
+                </div>
+              </div>
+
+              <!-- Address Section -->
+              <div class="address-section" formGroupName="address">
+                <h6 class="section-title">Address</h6>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Street Address</label>
+                    <input 
+                      type="text" 
+                      class="form-control"
+                      formControlName="street"
+                      [disabled]="!editMode"
+                      placeholder="Street address"
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">City</label>
+                    <input 
+                      type="text" 
+                      class="form-control"
+                      formControlName="city"
+                      [disabled]="!editMode"
+                      placeholder="City"
+                    >
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">State/Province</label>
+                    <input 
+                      type="text" 
+                      class="form-control"
+                      formControlName="state"
+                      [disabled]="!editMode"
+                      placeholder="State"
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Country</label>
+                    <input 
+                      type="text" 
+                      class="form-control"
+                      formControlName="country"
+                      [disabled]="!editMode"
+                      placeholder="Country"
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">ZIP/Postal Code</label>
+                    <input 
+                      type="text" 
+                      class="form-control"
+                      formControlName="zipCode"
+                      [disabled]="!editMode"
+                      placeholder="ZIP code"
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- Profile Picture Section -->
+              <div class="profile-picture-section" *ngIf="editMode">
+                <h6 class="section-title">Profile Picture</h6>
+                <div class="picture-upload-area">
+                  <div class="picture-preview">
+                    <img 
+                      [src]="profilePicturePreview || 'assets/default-avatar.png'" 
+                      alt="Profile preview" 
+                      class="preview-img"
+                    >
+                  </div>
+                  <div class="upload-controls">
+                    <label class="file-input-label">
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        (change)="onProfilePictureSelected($event)"
+                        hidden
+                      />
+                      <span class="btn btn-secondary">
+                        <i class="fas fa-image"></i> Choose Image
+                      </span>
+                    </label>
+                    <button 
+                      type="button" 
+                      class="btn btn-primary-gradient"
+                      (click)="uploadProfilePicture()"
+                      [disabled]="!selectedProfilePicture || isUploadingPicture"
+                    >
+                      <i class="fas fa-cloud-upload-alt"></i>
+                      {{ isUploadingPicture ? 'Uploading...' : 'Upload' }}
+                    </button>
+                    <button 
+                      type="button" 
+                      class="btn btn-outline"
+                      (click)="removeProfilePictureSelection()"
+                      [disabled]="!selectedProfilePicture"
+                    >
+                      <i class="fas fa-times"></i> Cancel
+                    </button>
+                  </div>
+                  <small class="form-text">
+                    <i class="fas fa-info-circle"></i> Supported: JPEG, PNG, GIF, WebP | Max: 5MB
+                  </small>
+                </div>
+              </div>
+
+              <!-- Form Actions -->
+              <div class="form-actions">
+                <button 
+                  *ngIf="editMode"
+                  type="submit" 
+                  class="btn btn-primary-gradient"
+                  [disabled]="profileForm.invalid || isLoading"
+                >
+                  <i class="fas fa-save"></i>
+                  {{ isLoading ? 'Saving...' : 'Save Changes' }}
+                </button>
+                <button 
+                  *ngIf="!editMode"
+                  type="button" 
+                  class="btn btn-primary-gradient"
+                  (click)="enableEdit()"
+                >
+                  <i class="fas fa-edit"></i> Edit
+                </button>
+                <button 
+                  *ngIf="editMode"
+                  type="button" 
+                  class="btn btn-outline"
+                  (click)="cancelEdit()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Security Tab (Change Password) -->
+        <div class="tab-content" *ngIf="activeTab === 'password'">
+          <div class="content-card">
+            <div class="card-header">
+              <h5 class="card-title">Change Password</h5>
+              <p class="card-subtitle">Update your password to keep your account secure</p>
+            </div>
+
+            <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="content-body">
+              <div class="form-group">
+                <label class="form-label">Current Password *</label>
+                <input 
+                  type="password" 
+                  class="form-control"
+                  formControlName="currentPassword"
+                  placeholder="Enter your current password"
+                >
+                <small class="form-text" *ngIf="isFieldInvalid(passwordForm, 'currentPassword')">
+                  {{ getFieldError('passwordForm', 'currentPassword') }}
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">New Password *</label>
+                <input 
+                  type="password" 
+                  class="form-control"
+                  formControlName="newPassword"
+                  placeholder="Enter a new password"
+                >
+                <small class="form-text" *ngIf="isFieldInvalid(passwordForm, 'newPassword')">
+                  {{ getFieldError('passwordForm', 'newPassword') }}
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Confirm New Password *</label>
+                <input 
+                  type="password" 
+                  class="form-control"
+                  formControlName="confirmPassword"
+                  placeholder="Confirm your new password"
+                >
+                <small class="form-text" *ngIf="isFieldInvalid(passwordForm, 'confirmPassword') || passwordForm.errors?.['passwordMismatch']">
+                  <span *ngIf="passwordForm.errors?.['passwordMismatch']">
+                    <i class="fas fa-exclamation-triangle"></i> Passwords do not match
+                  </span>
+                  <span *ngIf="!passwordForm.errors?.['passwordMismatch']">
+                    {{ getFieldError('passwordForm', 'confirmPassword') }}
+                  </span>
+                </small>
+              </div>
+
+              <div class="info-box">
+                <i class="fas fa-shield-alt"></i>
+                <div class="info-content">
+                  <strong>Password Requirements:</strong>
+                  <ul>
+                    <li>Minimum 8 characters</li>
+                    <li>Mix of uppercase and lowercase letters</li>
+                    <li>Include numbers and special characters for better security</li>
+                    <li>Passwords must match exactly</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button 
+                  type="submit" 
+                  class="btn btn-primary-gradient"
+                  [disabled]="passwordForm.invalid || isLoading"
+                >
+                  <i class="fas fa-check"></i>
+                  {{ isLoading ? 'Updating...' : 'Change Password' }}
+                </button>
+                <button 
+                  type="button" 
+                  class="btn btn-outline"
+                  (click)="passwordForm.reset()"
+                >
+                  <i class="fas fa-redo"></i> Reset Form
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Preferences Tab -->
+        <div class="tab-content" *ngIf="activeTab === 'preferences'">
+          <div class="content-card">
+            <div class="card-header">
+              <h5 class="card-title">Preferences</h5>
+              <p class="card-subtitle">Manage your notification and account preferences</p>
+            </div>
+
+            <form [formGroup]="preferencesForm" (ngSubmit)="savePreferences()" class="content-body">
+              <!-- Notification Preferences -->
+              <div class="preferences-section">
+                <h6 class="section-title">Notifications</h6>
+                
+                <div class="preference-item">
+                  <div class="preference-info">
+                    <h6>Email Notifications</h6>
+                    <p>Receive booking confirmations and updates via email</p>
+                  </div>
+                  <div class="preference-control">
+                    <div class="toggle-switch">
+                      <input 
+                        type="checkbox" 
+                        id="emailNotif"
+                        formControlName="emailNotifications"
+                        class="toggle-checkbox"
+                      >
+                      <label for="emailNotif" class="toggle-label"></label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="preference-item">
+                  <div class="preference-info">
+                    <h6>SMS Notifications</h6>
+                    <p>Receive booking updates via SMS on your phone</p>
+                  </div>
+                  <div class="preference-control">
+                    <div class="toggle-switch">
+                      <input 
+                        type="checkbox" 
+                        id="smsNotif"
+                        formControlName="smsNotifications"
+                        class="toggle-checkbox"
+                      >
+                      <label for="smsNotif" class="toggle-label"></label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="preference-item">
+                  <div class="preference-info">
+                    <h6>Booking Reminders</h6>
+                    <p>Get reminders before your scheduled bookings</p>
+                  </div>
+                  <div class="preference-control">
+                    <div class="toggle-switch">
+                      <input 
+                        type="checkbox" 
+                        id="bookingReminders"
+                        formControlName="bookingReminders"
+                        class="toggle-checkbox"
+                      >
+                      <label for="bookingReminders" class="toggle-label"></label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="preference-item">
+                  <div class="preference-info">
+                    <h6>Marketing & Promotions</h6>
+                    <p>Receive special offers, promotions, and new features</p>
+                  </div>
+                  <div class="preference-control">
+                    <div class="toggle-switch">
+                      <input 
+                        type="checkbox" 
+                        id="marketingEmail"
+                        formControlName="marketingEmails"
+                        class="toggle-checkbox"
+                      >
+                      <label for="marketingEmail" class="toggle-label"></label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="preference-item">
+                  <div class="preference-info">
+                    <h6>Newsletter Subscription</h6>
+                    <p>Subscribe to our weekly newsletter for tips and updates</p>
+                  </div>
+                  <div class="preference-control">
+                    <div class="toggle-switch">
+                      <input 
+                        type="checkbox" 
+                        id="newsletter"
+                        formControlName="newsletterSubscription"
+                        class="toggle-checkbox"
+                      >
+                      <label for="newsletter" class="toggle-label"></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="info-box info-warning">
+                <i class="fas fa-exclamation-circle"></i>
+                <div class="info-content">
+                  <strong>Important:</strong> You can manage your preferences at any time. We'll only contact you based on your selected options.
+                </div>
+              </div>
+
+              <!-- Danger Zone -->
+              <div class="danger-zone">
+                <div class="danger-header">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  <h6>Danger Zone</h6>
+                </div>
+                <p class="danger-description">Once you delete your account, there is no going back. This action is permanent and cannot be undone.</p>
+                <button 
+                  type="button"
+                  class="btn btn-danger"
+                  (click)="confirmDeleteAccount()"
+                >
+                  <i class="fas fa-trash-alt"></i> Delete Account
+                </button>
+              </div>
+
+              <!-- Preferences Actions -->
+              <div class="form-actions">
+                <button 
+                  type="submit" 
+                  class="btn btn-primary-gradient"
+                  [disabled]="preferencesForm.invalid || preferencesLoading"
+                >
+                  <i class="fas fa-save"></i>
+                  {{ preferencesLoading ? 'Saving...' : 'Save Preferences' }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal-overlay" *ngIf="showDeleteConfirm">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header-custom">
+        <h5 class="modal-title">Delete Account</h5>
+        <button class="modal-close" (click)="cancelDelete()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body-custom">
+        <div class="warning-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h6>Are you absolutely sure?</h6>
+        <p>This action <strong>cannot be undone</strong>. This will permanently delete:</p>
+        <ul class="deletion-items">
+          <li><i class="fas fa-user"></i> Your entire profile</li>
+          <li><i class="fas fa-history"></i> All booking history</li>
+          <li><i class="fas fa-file-contract"></i> All saved information</li>
+          <li><i class="fas fa-comment"></i> All your reviews and messages</li>
+        </ul>
+      </div>
+      <div class="modal-footer-custom">
+        <button class="btn btn-secondary" (click)="cancelDelete()" type="button">
+          Cancel
+        </button>
+        <button 
+          class="btn btn-danger"
+          (click)="deleteAccount()"
+          [disabled]="isDeleting"
+          type="button"
+        >
+          <i class="fas fa-spinner fa-spin" *ngIf="isDeleting"></i>
+          {{ isDeleting ? 'Deleting Account...' : 'Delete Account' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Account Deletion Animation -->
+<div class="deletion-animation" *ngIf="isDeleted">
+  <div class="deletion-card">
+    <div class="deletion-icon-wrapper">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <h4>Account Deleted</h4>
+    <p>We've successfully removed your account. Redirecting to homepage...</p>
+  </div>
+</div>

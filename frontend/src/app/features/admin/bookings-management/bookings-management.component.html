@@ -1,0 +1,442 @@
+<div class="bookings-management-container">
+  <!-- Header Section -->
+  <div class="management-header">
+    <div class="header-content">
+      <h1>Booking Management</h1>
+      <p class="subtitle">Manage all hotel bookings, payments, and room assignments</p>
+    </div>
+    <button class="btn btn-primary btn-lg" (click)="loadBookings()">
+      <i class="fas fa-sync-alt"></i> Refresh
+    </button>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <h3>₹{{ getTotalRevenue() | currency:'INR':'symbol':'1.0-0' }}</h3>
+      <p>Total Revenue</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ filteredBookings.length }}</h3>
+      <p>Total Bookings</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getPendingBookings() }}</h3>
+      <p>Pending</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getConfirmedBookings() }}</h3>
+      <p>Confirmed</p>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="search-bar">
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Search by booking #, name, or email..."
+        [(ngModel)]="searchTerm"
+        (input)="filterBookings()"
+      />
+      <i class="fas fa-search"></i>
+    </div>
+
+    <div class="filter-controls">
+      <select class="form-select" [(ngModel)]="selectedStatus" (change)="filterBookings()">
+        <option value="">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="checked-in">Checked In</option>
+        <option value="checked-out">Checked Out</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+
+      <select class="form-select" [(ngModel)]="selectedPaymentStatus" (change)="filterBookings()">
+        <option value="">All Payments</option>
+        <option value="completed">Completed</option>
+        <option value="pending">Pending</option>
+        <option value="failed">Failed</option>
+        <option value="refunded">Refunded</option>
+      </select>
+
+      <input
+        type="date"
+        class="form-control"
+        [(ngModel)]="dateRangeStart"
+        (change)="filterBookings()"
+        placeholder="From Date"
+      />
+
+      <input
+        type="date"
+        class="form-control"
+        [(ngModel)]="dateRangeEnd"
+        (change)="filterBookings()"
+        placeholder="To Date"
+      />
+
+      <button class="btn btn-outline-secondary" (click)="resetFilters()">
+        <i class="fas fa-redo"></i> Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- Bookings Table -->
+  <div class="bookings-table-section">
+    <div class="table-responsive">
+      <table class="table table-hover bookings-table" *ngIf="filteredBookings.length > 0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Booking #</th>
+            <th>Guest</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Nights</th>
+            <th>Room</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let booking of filteredBookings; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td class="booking-number">
+              <strong>{{ booking.bookingNumber }}</strong>
+            </td>
+            <td>
+              <div class="guest-info">
+                <div class="guest-name">{{ booking.guestName }}</div>
+                <small class="guest-email">{{ booking.guestEmail }}</small>
+              </div>
+            </td>
+            <td>{{ formatDate(booking.checkInDate) }}</td>
+            <td>{{ formatDate(booking.checkOutDate) }}</td>
+            <td class="nights">
+              <span class="badge badge-light">
+                {{ calculateNights(booking.checkInDate, booking.checkOutDate) }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="booking.roomId" class="room-badge">
+                {{ getRoomName(booking.roomId) }}
+              </span>
+              <span *ngIf="!booking.roomId" class="text-danger">Not Assigned</span>
+            </td>
+            <td class="amount">₹{{ booking.totalAmount }}</td>
+            <td>
+              <span class="badge" [ngClass]="'badge-' + getStatusBadgeClass(booking.status)">
+                {{ booking.status | titlecase }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="'badge-' + getPaymentStatusBadgeClass(booking.paymentStatus)">
+                {{ booking.paymentStatus | titlecase }}
+              </span>
+            </td>
+            <td class="action-buttons">
+              <button
+                class="btn btn-sm btn-info"
+                (click)="viewDetails(booking)"
+                title="View details"
+              >
+                <i class="fas fa-eye"></i>
+              </button>
+              <button
+                class="btn btn-sm btn-warning"
+                (click)="openStatusModal(booking)"
+                title="Update status"
+              >
+                <i class="fas fa-edit"></i>
+              </button>
+              <button
+                class="btn btn-sm btn-success"
+                (click)="openRoomAssignModal(booking)"
+                *ngIf="!booking.roomId"
+                title="Assign room"
+              >
+                <i class="fas fa-door-open"></i>
+              </button>
+              <button
+                class="btn btn-sm btn-danger"
+                (click)="openRefundModal(booking)"
+                *ngIf="booking.paymentStatus === 'completed'"
+                title="Refund payment"
+              >
+                <i class="fas fa-undo"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="filteredBookings.length === 0">
+      <i class="fas fa-calendar-alt"></i>
+      <h3>No Bookings Found</h3>
+      <p>{{ searchTerm || selectedStatus ? "Try adjusting your filters" : "No bookings yet" }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Booking Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" [class.show]="showDetailsModal" *ngIf="showDetailsModal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-info-circle"></i> Booking Details
+        </h5>
+        <button type="button" class="btn-close" (click)="closeDetailsModal()"></button>
+      </div>
+      <div class="modal-body" *ngIf="selectedBooking">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Booking Number</label>
+            <p class="form-control-static">{{ selectedBooking.bookingNumber }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Status</label>
+            <p>
+              <span class="badge" [ngClass]="'badge-' + getStatusBadgeClass(selectedBooking.status)">
+                {{ selectedBooking.status | titlecase }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Guest Name</label>
+            <p class="form-control-static">{{ selectedBooking.guestName }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Email</label>
+            <p class="form-control-static">{{ selectedBooking.guestEmail }}</p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Check-in Date</label>
+            <p class="form-control-static">{{ formatDate(selectedBooking.checkInDate) }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Check-out Date</label>
+            <p class="form-control-static">{{ formatDate(selectedBooking.checkOutDate) }}</p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Number of Nights</label>
+            <p class="form-control-static">
+              {{ calculateNights(selectedBooking.checkInDate, selectedBooking.checkOutDate) }}
+            </p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Room Assigned</label>
+            <p class="form-control-static">
+              {{ selectedBooking.roomId ? getRoomName(selectedBooking.roomId) : "Not Assigned" }}
+            </p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Total Amount</label>
+            <p class="form-control-static"><strong>₹{{ selectedBooking.totalAmount }}</strong></p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Payment Status</label>
+            <p>
+              <span class="badge" [ngClass]="'badge-' + getPaymentStatusBadgeClass(selectedBooking.paymentStatus)">
+                {{ selectedBooking.paymentStatus | titlecase }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-12">
+            <label class="form-label">Special Requests</label>
+            <p class="form-control-static">{{ selectedBooking.specialRequests || "None" }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDetailsModal()">
+          Close
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="openStatusModal(selectedBooking)"
+        >
+          <i class="fas fa-edit"></i> Update Status
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1" [class.show]="showStatusModal" *ngIf="showStatusModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-edit"></i> Update Booking Status
+        </h5>
+        <button type="button" class="btn-close" (click)="closeStatusModal()"></button>
+      </div>
+      <form [formGroup]="statusForm" (ngSubmit)="updateStatus()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Status *</label>
+            <select
+              class="form-select"
+              formControlName="status"
+              [class.is-invalid]="statusForm.get('status')?.invalid && statusForm.get('status')?.touched"
+            >
+              <option value="">Select status</option>
+              <option *ngFor="let status of bookingStatuses" [value]="status">
+                {{ status | titlecase }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="statusForm.get('status')?.invalid">
+              Status is required
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea
+              class="form-control"
+              formControlName="notes"
+              placeholder="Add notes..."
+              rows="3"
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeStatusModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="statusForm.invalid || isSaving">
+            <span *ngIf="!isSaving">
+              <i class="fas fa-save"></i> Update Status
+            </span>
+            <span *ngIf="isSaving">
+              <i class="fas fa-spinner fa-spin"></i> Updating...
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Room Assignment Modal -->
+<div class="modal fade" id="roomAssignModal" tabindex="-1" [class.show]="showRoomAssignModal" *ngIf="showRoomAssignModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-door-open"></i> Assign Room
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRoomAssignModal()"></button>
+      </div>
+      <form [formGroup]="roomAssignForm" (ngSubmit)="assignRoom()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Select Room *</label>
+            <select
+              class="form-select"
+              formControlName="roomId"
+              [class.is-invalid]="roomAssignForm.get('roomId')?.invalid && roomAssignForm.get('roomId')?.touched"
+            >
+              <option value="">Choose a room</option>
+              <ng-container *ngFor="let room of rooms">
+                <option *ngIf="room.isAvailable" [value]="room._id">
+                  Room {{ room.roomNumber }} - {{ room.roomType | titlecase }} (₹{{ room.pricePerNight }}/night)
+                </option>
+              </ng-container>
+            </select>
+            <div class="invalid-feedback" *ngIf="roomAssignForm.get('roomId')?.invalid">
+              Please select a room
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeRoomAssignModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="roomAssignForm.invalid || isSaving">
+            <span *ngIf="!isSaving">
+              <i class="fas fa-check"></i> Assign Room
+            </span>
+            <span *ngIf="isSaving">
+              <i class="fas fa-spinner fa-spin"></i> Assigning...
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Refund Modal -->
+<div class="modal fade" id="refundModal" tabindex="-1" [class.show]="showRefundModal" *ngIf="showRefundModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-danger">
+        <h5 class="modal-title">
+          <i class="fas fa-undo text-danger"></i> Process Refund
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRefundModal()"></button>
+      </div>
+      <div class="modal-body">
+        <p *ngIf="selectedBooking">
+          Are you sure you want to refund <strong>₹{{ selectedBooking.totalAmount }}</strong> for booking
+          <strong>{{ selectedBooking.bookingNumber }}</strong>?
+        </p>
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle"></i> This action will mark the payment as refunded.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRefundModal()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-danger" (click)="processRefund()" [disabled]="isSaving">
+          <span *ngIf="!isSaving">
+            <i class="fas fa-undo"></i> Process Refund
+          </span>
+          <span *ngIf="isSaving">
+            <i class="fas fa-spinner fa-spin"></i> Processing...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Backdrops -->
+<div class="modal-backdrop fade" [class.show]="showDetailsModal || showStatusModal || showRoomAssignModal || showRefundModal" *ngIf="showDetailsModal || showStatusModal || showRoomAssignModal || showRefundModal"></div>
+
+<!-- Toast Notifications -->
+<div class="toast-container">
+  <div class="alert alert-success alert-dismissible fade show" *ngIf="successMessage" role="alert">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="errorMessage" role="alert">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+</div>

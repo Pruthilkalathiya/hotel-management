@@ -1,0 +1,49 @@
+.booking-create-container {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+}
+
+.card {
+  border: none;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  border-radius: 10px;
+}
+
+.card-header {
+  border-radius: 10px 10px 0 0 !important;
+}
+
+.room-summary img {
+  max-height: 200px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.price-breakdown {
+  font-size: 0.95rem;
+}
+
+.form-control:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.25);
+}
+
+.btn-primary {
+  background-color: #4a90e2;
+  border-color: #4a90e2;
+}
+
+.btn-primary:hover {
+  background-color: #357abd;
+  border-color: #357abd;
+}
+
+.sticky-top {
+  position: sticky;
+}
+
+@media (max-width: 768px) {
+  .sticky-top {
+    position: relative;
+  }
+}

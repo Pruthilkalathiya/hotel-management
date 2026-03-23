@@ -1,0 +1,227 @@
+<div class="admin-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="header-left">
+      <div class="header-content">
+        <h1>Admin Dashboard</h1>
+        <p class="text-muted">Real-time hotel management overview</p>
+      </div>
+      <div class="header-sub">Overview · KPIs · Recent activity</div>
+    </div>
+
+    <div class="header-right">
+      <div class="controls">
+        <div class="date-range">Last 30 days</div>
+        <button class="btn btn-outline-light btn-sm" title="Export CSV">Export</button>
+        <button class="btn btn-light btn-sm refresh" (click)="refreshData()" [disabled]="loading">
+          <i class="fa fa-sync-alt" [class.fa-spin]="loading"></i>
+        </button>
+        <div class="avatar" title="Admin">AD</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!loading">
+    <!-- Top Statistics Cards -->
+    <div class="row mb-5">
+      <div class="col-lg-3 col-md-6 mb-3" *ngFor="let stat of [
+        {icon: 'calendar', label: 'Total Bookings', value: stats.totalBookings, color: 'primary'},
+        {icon: 'dollar', label: 'Total Revenue', value: '₹' + (stats.totalRevenue || 0), color: 'success'},
+        {icon: 'percentage', label: 'Occupancy Rate', value: (stats.occupancyRate || 0) + '%', color: 'info'},
+        {icon: 'users', label: 'Total Users', value: stats.totalUsers, color: 'warning'}
+      ]">
+        <div class="stat-card" [ngClass]="'border-' + stat.color">
+          <div class="stat-icon" [ngClass]="'bg-' + stat.color">
+            <i [ngClass]="'fa fa-' + stat.icon"></i>
+          </div>
+          <div class="stat-content">
+            <h6 class="text-muted mb-1">{{ stat.label }}</h6>
+            <h3>{{ stat.value }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secondary Statistics -->
+    <div class="row mb-5">
+      <div class="col-lg-3 col-md-6 mb-3" *ngFor="let stat of [
+        {icon: 'clock', label: 'Pending Bookings', value: stats.pendingBookings, color: 'danger'},
+        {icon: 'times-circle', label: 'Failed Payments', value: stats.failedPayments, color: 'danger'},
+        {icon: 'door-open', label: 'Total Rooms', value: stats.totalRooms, color: 'info'},
+        {icon: 'check-circle', label: 'Occupied Rooms', value: stats.occupiedRooms, color: 'success'}
+      ]">
+        <div class="stat-card" [ngClass]="'border-' + stat.color">
+          <div class="stat-icon" [ngClass]="'bg-' + stat.color">
+            <i [ngClass]="'fa fa-' + stat.icon"></i>
+          </div>
+          <div class="stat-content">
+            <h6 class="text-muted mb-1">{{ stat.label }}</h6>
+            <h3>{{ stat.value }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions mb-5">
+      <h5 class="mb-4">Quick Actions</h5>
+      <div class="row">
+        <div class="col-md-3 mb-3" *ngFor="let action of [
+          {icon: 'plus-circle', label: 'Add Room', page: 'rooms'},
+          {icon: 'users', label: 'Manage Users', page: 'users'},
+          {icon: 'calendar-check', label: 'View Bookings', page: 'bookings'},
+          {icon: 'credit-card', label: 'Payments', page: 'payments'}
+        ]">
+          <button class="action-btn" (click)="navigateTo(action.page)">
+            <div class="action-icon">
+              <i [ngClass]="'fa fa-' + action.icon"></i>
+            </div>
+            <p>{{ action.label }}</p>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="card recent-bookings-card">
+      <div class="card-header">
+        <h5 class="mb-0">Recent Bookings</h5>
+        <button class="btn btn-sm btn-outline-primary" (click)="navigateTo('bookings')">
+          View All
+        </button>
+      </div>
+      <div class="card-body">
+        <div *ngIf="isLoadingBookings" class="text-center py-3">
+          <div class="spinner-border spinner-border-sm" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        </div>
+
+        <div *ngIf="!isLoadingBookings && recentBookings.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Booking #</th>
+                <th>Guest</th>
+                <th>Room</th>
+                <th>Check-in</th>
+                <th>Status</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let booking of recentBookings" class="booking-row">
+                <td><strong>{{ booking.bookingNumber }}</strong></td>
+                <td>
+                  <small>{{ booking.guestDetails?.firstName }} {{ booking.guestDetails?.lastName }}</small>
+                </td>
+                <td>
+                  <small>{{ booking.roomId?.roomType | titlecase }}</small>
+                </td>
+                <td>
+                  <small>{{ formatDate(booking.checkInDate) }}</small>
+                </td>
+                <td>
+                  <span [ngClass]="'badge ' + getStatusClass(booking.bookingStatus)">
+                    {{ booking.bookingStatus }}
+                  </span>
+                </td>
+                <td><strong>₹{{ booking.totalAmount }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="!isLoadingBookings && recentBookings.length === 0" class="alert alert-info mb-0">
+          No bookings yet
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row mt-5">
+      <div class="col-lg-6">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-line"></i> Revenue Trend</h5>
+          </div>
+          <div class="card-body">
+            <div *ngIf="revenueChartConfig" class="chart-container">
+              <div style="position: relative; height: 300px;">
+                <canvas 
+                  *ngIf="revenueChartConfig"
+                  appChart 
+                  [data]="revenueChartConfig"
+                  [options]="{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } } }"
+                  type="line">
+                </canvas>
+              </div>
+            </div>
+            <div *ngIf="!revenueChartConfig" class="alert alert-info mb-0">
+              No revenue data available
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Booking Status</h5>
+          </div>
+          <div class="card-body">
+            <div *ngIf="bookingStatusChartConfig" class="chart-container">
+              <div style="position: relative; height: 300px;">
+                <canvas 
+                  *ngIf="bookingStatusChartConfig"
+                  appChart 
+                  [data]="bookingStatusChartConfig"
+                  [options]="{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } } }"
+                  type="doughnut">
+                </canvas>
+              </div>
+            </div>
+            <div *ngIf="!bookingStatusChartConfig" class="alert alert-info mb-0">
+              No booking status data available
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-4">
+      <div class="col-lg-12">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Room Type Popularity</h5>
+          </div>
+          <div class="card-body">
+            <div *ngIf="roomTypeChartConfig" class="chart-container">
+              <div style="position: relative; height: 300px;">
+                <canvas 
+                  *ngIf="roomTypeChartConfig"
+                  appChart 
+                  [data]="roomTypeChartConfig"
+                  [options]="{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } } }"
+                  type="bar">
+                </canvas>
+              </div>
+            </div>
+            <div *ngIf="!roomTypeChartConfig" class="alert alert-info mb-0">
+              No room type data available
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+  

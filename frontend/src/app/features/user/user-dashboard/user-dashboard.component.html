@@ -1,0 +1,207 @@
+<div class="user-dashboard container py-5">
+  <div class="dashboard-header mb-4">
+    <h1>My Dashboard</h1>
+    <p class="text-muted">Welcome back, {{ currentUser?.name }}</p>
+  </div>
+
+  <!-- Profile Overview -->
+  <div class="row mb-5">
+    <div class="col-md-4">
+      <div class="profile-card">
+        <div class="profile-content">
+          <div class="profile-info">
+            <div class="info-item">
+              <span class="info-label">Full Name</span>
+              <h5 class="info-value">{{ currentUser?.name }}</h5>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email Address</span>
+              <p class="info-value">{{ currentUser?.email }}</p>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Contact Number</span>
+              <p class="info-value"><i class="fa fa-phone"></i> {{ currentUser?.phone }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <div class="stat-card">
+            <div class="stat-icon bg-primary">
+              <i class="fa fa-calendar"></i>
+            </div>
+            <div class="stat-content">
+              <h6>Total Bookings</h6>
+              <h2>{{ upcomingBookings.length + pastBookings.length }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="stat-card">
+            <div class="stat-icon bg-success">
+              <i class="fa fa-check-circle"></i>
+            </div>
+            <div class="stat-content">
+              <h6>Upcoming</h6>
+              <h2>{{ upcomingBookings.length }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="stat-card">
+            <div class="stat-icon bg-info">
+              <i class="fa fa-history"></i>
+            </div>
+            <div class="stat-content">
+              <h6>Past Bookings</h6>
+              <h2>{{ pastBookings.length }}</h2>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming Bookings -->
+  <div class="bookings-section mb-5">
+    <h3 class="mb-4">
+      <i class="fa fa-calendar-check"></i> Upcoming Bookings
+    </h3>
+
+    <div *ngIf="isLoading" class="text-center">
+      <div class="spinner-border" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+
+    <div *ngIf="!isLoading && upcomingBookings.length > 0" class="row">
+      <div class="col-lg-6 mb-4" *ngFor="let booking of upcomingBookings">
+        <div class="booking-card upcoming">
+          <div class="booking-header">
+            <div>
+              <h5>Booking #{{ booking.bookingNumber }}</h5>
+              <p class="text-muted">{{ booking.roomId?.roomType | titlecase }} Room</p>
+            </div>
+            <span [ngClass]="'badge ' + getStatusClass(booking.bookingStatus)">
+              {{ booking.bookingStatus }}
+            </span>
+          </div>
+
+          <div class="booking-dates">
+            <div class="date-item">
+              <small class="text-muted">Check-in</small>
+              <p class="date">{{ formatDate(booking.checkInDate) }}</p>
+            </div>
+            <div class="date-item">
+              <small class="text-muted">Check-out</small>
+              <p class="date">{{ formatDate(booking.checkOutDate) }}</p>
+            </div>
+            <div class="date-item">
+              <small class="text-muted">Nights</small>
+              <p class="date">{{ booking.numberOfNights }}</p>
+            </div>
+          </div>
+
+          <div class="guest-details">
+            <small class="text-muted">Guest:</small>
+            <p>{{ booking.guestDetails?.firstName }} {{ booking.guestDetails?.lastName }}</p>
+            <small class="text-muted">{{ booking.guestDetails?.email }}</small>
+          </div>
+
+          <div class="booking-footer">
+            <div>
+              <small class="text-muted">Total Amount</small>
+              <h5>₹{{ booking.totalAmount }}</h5>
+              <small [ngClass]="'badge ' + getPaymentStatusClass(booking.paymentStatus)">
+                {{ booking.paymentStatus }}
+              </small>
+            </div>
+            <div class="booking-actions">
+              <button 
+                class="btn btn-sm btn-outline-danger" 
+                (click)="cancelBooking(booking._id)"
+                *ngIf="booking.bookingStatus !== 'Cancelled'"
+              >
+                Cancel Booking
+              </button>
+              <button 
+                class="btn btn-sm btn-primary" 
+                *ngIf="booking.paymentStatus === 'Pending'"
+              >
+                Pay Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!isLoading && upcomingBookings.length === 0" class="alert alert-info">
+      <i class="fa fa-info-circle"></i> No upcoming bookings. 
+      <a href="/rooms">Book a room now!</a>
+    </div>
+  </div>
+
+  <!-- Past Bookings -->
+  <div class="bookings-section">
+    <h3 class="mb-4">
+      <i class="fa fa-history"></i> Past Bookings
+    </h3>
+
+    <div *ngIf="pastBookings.length > 0" class="row">
+      <div class="col-lg-6 mb-4" *ngFor="let booking of pastBookings">
+        <div class="booking-card past">
+          <div class="booking-header">
+            <div>
+              <h5>Booking #{{ booking.bookingNumber }}</h5>
+              <p class="text-muted">{{ booking.roomId?.roomType | titlecase }} Room</p>
+            </div>
+            <span [ngClass]="'badge ' + getStatusClass(booking.bookingStatus)">
+              {{ booking.bookingStatus }}
+            </span>
+          </div>
+
+          <div class="booking-dates">
+            <div class="date-item">
+              <small class="text-muted">Check-in</small>
+              <p class="date">{{ formatDate(booking.checkInDate) }}</p>
+            </div>
+            <div class="date-item">
+              <small class="text-muted">Check-out</small>
+              <p class="date">{{ formatDate(booking.checkOutDate) }}</p>
+            </div>
+            <div class="date-item">
+              <small class="text-muted">Nights</small>
+              <p class="date">{{ booking.numberOfNights }}</p>
+            </div>
+          </div>
+
+          <div class="booking-footer">
+            <div>
+              <small class="text-muted">Total Amount</small>
+              <h5>₹{{ booking.totalAmount }}</h5>
+            </div>
+            <div class="booking-actions">
+              <button 
+                class="btn btn-sm btn-outline-primary" 
+                (click)="downloadInvoice(booking._id)"
+                [disabled]="downloadingInvoiceId === booking._id"
+              >
+                <i class="fa" [ngClass]="downloadingInvoiceId === booking._id ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                {{ downloadingInvoiceId === booking._id ? 'Generating Invoice...' : 'Invoice' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="pastBookings.length === 0" class="alert alert-info">
+      <i class="fa fa-info-circle"></i> No past bookings yet.
+    </div>
+  </div>
+</div>

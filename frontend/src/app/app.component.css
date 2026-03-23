@@ -1,0 +1,17 @@
+css
+.navbar {
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.navbar-brand {
+  font-weight: bold;
+  font-size: 1.5rem;
+}
+
+main {
+  min-height: 70vh;
+}
+
+footer {
+  margin-top: auto;
+}

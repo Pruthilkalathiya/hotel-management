@@ -1,0 +1,204 @@
+<div class="staff-management-container">
+  <div class="management-header">
+    <div class="header-content">
+      <h1>Staff Management</h1>
+      <p class="subtitle">Manage hotel staff, roles, and shifts</p>
+    </div>
+    <button class="btn btn-primary btn-lg" (click)="openAddForm()">
+      <i class="fas fa-plus"></i> Add Staff Member
+    </button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <h3>{{ getTotalStaff() }}</h3>
+      <p>Total Staff</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getActiveStaff() }}</h3>
+      <p>Active</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ getTotalSalary() | currency:'INR':'symbol':'1.0-0' }}</h3>
+      <p>Total Salary</p>
+    </div>
+    <div class="stat-card">
+      <h3>{{ roles.length }}</h3>
+      <p>Roles</p>
+    </div>
+  </div>
+
+  <div class="filters-section">
+    <div class="search-bar">
+      <input type="text" class="form-control" placeholder="Search by name or email..." [(ngModel)]="searchTerm" (input)="filterStaff()" />
+      <i class="fas fa-search"></i>
+    </div>
+    <div class="filter-controls">
+      <select class="form-select" [(ngModel)]="selectedRole" (change)="filterStaff()">
+        <option value="">All Roles</option>
+        <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+      </select>
+      <button class="btn btn-outline-secondary" (click)="resetFilters()">
+        <i class="fas fa-redo"></i> Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="staff-table-section">
+    <table class="table table-hover staff-table" *ngIf="filteredStaff.length > 0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Shift</th>
+          <th>Salary</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let member of filteredStaff; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td>{{ member.name }}</td>
+          <td>{{ member.email }}</td>
+          <td>{{ member.phone }}</td>
+          <td>
+            <span class="badge" [ngClass]="getRoleBadgeClass(member.role)">
+              {{ member.role | titlecase }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getShiftBadgeClass(member.shift)">
+              {{ member.shift | titlecase }}
+            </span>
+          </td>
+          <td>{{ member.salary | currency:'INR':'symbol':'1.0-0' }}</td>
+          <td>{{ formatDate(member.joiningDate) }}</td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-warning" (click)="editStaff(member)" title="Edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="deleteStaff(member)" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="empty-state" *ngIf="filteredStaff.length === 0">
+      <i class="fas fa-users"></i>
+      <h3>No Staff Members Found</h3>
+      <p>{{ searchTerm ? 'Try adjusting your filters' : 'Click Add Staff Member to get started' }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showForm" *ngIf="showForm">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-user-plus"></i> {{ editMode ? 'Edit' : 'Add' }} Staff Member</h5>
+        <button type="button" class="btn-close" (click)="closeForm()"></button>
+      </div>
+      <form [formGroup]="staffForm" (ngSubmit)="saveStaff()">
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Name *</label>
+              <input type="text" class="form-control" formControlName="name" [class.is-invalid]="staffForm.get('name')?.invalid && staffForm.get('name')?.touched" />
+              <div class="invalid-feedback">Name is required (min 3 characters)</div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Email *</label>
+              <input type="email" class="form-control" formControlName="email" [class.is-invalid]="staffForm.get('email')?.invalid && staffForm.get('email')?.touched" />
+              <div class="invalid-feedback">Valid email is required</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Phone *</label>
+              <input type="text" class="form-control" formControlName="phone" [class.is-invalid]="staffForm.get('phone')?.invalid && staffForm.get('phone')?.touched" />
+              <div class="invalid-feedback">10-digit phone number required</div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Role *</label>
+              <select class="form-select" formControlName="role" [class.is-invalid]="staffForm.get('role')?.invalid && staffForm.get('role')?.touched">
+                <option value="">Select role</option>
+                <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+              </select>
+              <div class="invalid-feedback">Role is required</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Salary (₹) *</label>
+              <input type="number" class="form-control" formControlName="salary" [class.is-invalid]="staffForm.get('salary')?.invalid && staffForm.get('salary')?.touched" />
+              <div class="invalid-feedback">Salary is required</div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Shift *</label>
+              <select class="form-select" formControlName="shift" [class.is-invalid]="staffForm.get('shift')?.invalid && staffForm.get('shift')?.touched">
+                <option value="">Select shift</option>
+                <option value="morning">Morning (6 AM - 2 PM)</option>
+                <option value="afternoon">Afternoon (2 PM - 10 PM)</option>
+                <option value="night">Night (10 PM - 6 AM)</option>
+              </select>
+              <div class="invalid-feedback">Shift is required</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Joining Date *</label>
+              <input type="date" class="form-control" formControlName="joiningDate" [class.is-invalid]="staffForm.get('joiningDate')?.invalid && staffForm.get('joiningDate')?.touched" />
+              <div class="invalid-feedback">Joining date is required</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="staffForm.invalid || isSaving">
+            <span *ngIf="!isSaving"><i class="fas fa-save"></i> {{ editMode ? 'Update' : 'Add' }} Staff</span>
+            <span *ngIf="isSaving"><i class="fas fa-spinner fa-spin"></i> Saving...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" [class.show]="showDeleteConfirm" *ngIf="showDeleteConfirm">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Confirm Delete</h5>
+        <button type="button" class="btn-close" (click)="closeDeleteConfirm()"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to delete <strong>{{ selectedStaff?.name }}</strong>?</p>
+        <p class="text-danger">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDeleteConfirm()">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDelete()">
+          <i class="fas fa-trash"></i> Delete Staff
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop fade" [class.show]="showForm || showDeleteConfirm" *ngIf="showForm || showDeleteConfirm"></div>
+
+<div class="toast-container">
+  <div class="alert alert-success alert-dismissible fade show" *ngIf="successMessage" role="alert">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="errorMessage" role="alert">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+</div>
